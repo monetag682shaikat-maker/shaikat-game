@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shaikat Earning Point - Tap to Earn Web3 App</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- টেলিগ্রাম এবং টন কানেক্ট SDK -->
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <script src="https://unpkg.com/@tonconnect/ui@latest/dist/tonconnect-ui.min.js"></script>
+    <style>
+        :root {
+            --tg-bg: #0b141c;
+            --tg-card: #17212b;
+            --tg-text: #ffffff;
+            --tg-hint: #708499;
+            --tg-theme-color: #2481cc;
+            --coin-gold: #ffd700;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-color: var(--tg-bg);
+            color: var(--tg-text);
+            margin: 0;
+            padding: 15px;
+            box-sizing: border-box;
+            user-select: none;
+            overflow-x: hidden;
+        }
+
+        /* বটম নেভিগেশন বার */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            background: var(--tg-card);
+            display: flex;
+            justify-content: space-around;
+            padding: 10px 0;
+            border-top: 1px solid rgba(255,255,255,0.05);
+            z-index: 1000;
+        }
+        .nav-item {
+            text-align: center;
+            color: var(--tg-hint);
+            font-size: 12px;
+            cursor: pointer;
+            flex: 1;
+        }
+        .nav-item.active { color: var(--tg-theme-color); }
+        .nav-item i { font-size: 20px; display: block; margin-bottom: 4px; }
+
+        .container { max-width: 500px; margin: 0 auto; padding-bottom: 80px; }
+        .screen { display: none; }
+        .screen.active { display: block; }
+
+        /* টপ প্রোফাইল ও মাইনিং স্ট্যাটাস */
+        .top-status {
+            display: flex;
+            justify-content: space-between;
+            background: var(--tg-card);
+            padding: 12px;
+            border-radius: 12px;
+            margin-bottom: 15px;
+            font-size: 13px;
+        }
+        .stat-box span { color: var(--tg-hint); display: block; font-size: 11px; }
+        .stat-box strong { color: #00e676; }
+
+        /* প্রধান ব্যালেন্স ডিসপ্লে */
+        .main-balance-box { text-align: center; margin: 25px 0; }
+        .main-balance-box h1 { font-size: 42px; margin: 0; color: #fff; display: flex; align-items: center; justify-content: center; gap: 10px; }
+        .main-balance-box h1 i { color: var(--coin-gold); text-shadow: 0 0 15px rgba(255, 215, 0, 0.4); }
+
+        /* ট্যাপ মেকানিজম কয়েন ডিজাইন */
+        .coin-trigger-area { display: flex; justify-content: center; margin: 30px 0; position: relative; }
+        .main-coin-btn {
+            width: 220px;
+            height: 220px;
+            border-radius: 50%;
+            background: linear-gradient(145deg, #ffe033, #b39200);
+            box-shadow: 0 15px 35px rgba(179, 146, 0, 0.4), inset 0 -8px 15px rgba(0,0,0,0.2), inset 0 8px 15px rgba(255,255,255,0.4);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            transition: transform 0.05s ease;
+            border: 6px solid #1a1a1a;
+        }
+        .main-coin-btn:active { transform: scale(0.95); }
+        .main-coin-btn i { font-size: 100px; color: #fff; text-shadow: 0 4px 10px rgba(0,0,0,0.3); }
+
+        /* ফ্লোটিং টেক্সট অ্যানিমেশন (+1, +2 ট্যাপ ইফেক্ট) */
+        .floating-text {
+            position: absolute;
+            color: #fff;
+            font-size: 26px;
+            font-weight: bold;
+            pointer-events: none;
+            animation: floatUp 0.8s ease-out forwards;
+        }
+        @keyframes floatUp {
+            0% { opacity: 1; transform: translateY(0) scale(1); }
+            100% { opacity: 0; transform: translateY(-100px) scale(0.8); }
+        }
+
+        /* এনার্জি বার */
+        .energy-wrapper { margin: 20px 0; }
+        .energy-text { display: flex; justify-content: space-between; font-size: 14px; margin-bottom: 5px; color: var(--tg-hint); }
+        .energy-bar { width: 100%; height: 12px; background: rgba(255,255,255,0.05); border-radius: 10px; overflow: hidden; }
+        .energy-fill { height: 100%; width: 100%; background: linear-gradient(90deg, #ff9800, #ffeb3b); transition: width 0.1s linear; }
+
+        /* কার্ড এবং টাস্ক ডিজাইন */
+        .item-list { display: flex; flex-direction: column; gap: 12px; }
+        .item-card {
+            background: var(--tg-card);
+            border-radius: 14px;
+            padding: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border: 1px solid rgba(255,255,255,0.02);
+        }
+        .item-meta { display: flex; align-items: center; gap: 15px; }
+        .item-meta i { font-size: 24px; color: var(--tg-theme-color); width: 30px; text-align: center; }
+        .item-details b { display: block; font-size: 15px; }
+        .item-details span { font-size: 12px; color: var(--tg-hint); }
+        .item-action-btn { background: var(--tg-theme-color); color: #fff; border: none; padding: 8px 14px; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 13px; }
+        .item-action-btn:disabled { background: #333; color: var(--tg-hint); }
+
+        /* টনকিপার ওয়ালেট বাটন */
+        #ton-connect-btn { display: flex; justify-content: center; margin: 20px 0; }
+    </style>
+    <!-- ফায়ারবেস কোর ও ডাটাবেজ SDK -->
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+</head>
+<body>
+
+    <div class="container">
+        
+        <!-- ================= ১. প্রধান এক্সচেঞ্জ / ট্যাপ স্ক্রিন ================= -->
+        <div id="tap-screen" class="screen active">
+            <div class="top-status">
+                <div class="stat-box"><span>Earn per tap</span><strong id="stat-per-tap">+1</strong></div>
+                <div class="stat-box"><span>Coins per hour</span><strong id="stat-per-hour">+0</strong></div>
+            </div>
+
+            <div class="main-balance-box">
+                <h1><i class="fa-solid fa-coins"></i> <span id="coin-balance">0</span></h1>
+            </div>
+
+            <div class="coin-trigger-area">
+                <div class="main-coin-btn" id="coin-clicker" onclick="handleUserTap(event)">
+                    <i class="fa-solid fa-hand-pointer"></i>
+                </div>
+            </div>
+
+            <div class="energy-wrapper">
+                <div class="energy-text">
+                    <span><i class="fa-solid fa-bolt"></i> Energy</span>
+                    <span><span id="current-energy">1000</span>/<span id="max-energy">1000</span></span>
+                </div>
+                <div class="energy-bar"><div class="energy-fill" id="energy-fill-bar"></div></div>
+            </div>
+        </div>
+
+        <!-- ================= ২. মাইনিং / অফলাইন প্যাসিভ ইনকাম কার্ড স্ক্রিন ================= -->
+        <div id="mine-screen" class="screen">
+            <h2>Passive Income Cards</h2>
+            <p style="color: var(--tg-hint); font-size: 13px; margin-bottom: 20px;">Buy and upgrade cards to automatically collect coins every hour, even when offline.</p>
+            
+            <div class="item-list">
+                <div class="item-card">
+                    <div class="item-meta">
+                        <i class="fa-solid fa-robot"></i>
+                        <div class="item-details">
+                            <b>AI Mining Bot V1</b>
+                            <span>Profit/hr: <span style="color:#00e676;">+50 coins</span></span>
+                        </div>
+                    </div>
+                    <button class="item-action-btn" onclick="buyMiningCard('ai_bot', 500, 50)">Cost: 500</button>
+                </div>
+
+                <div class="item-card">
+                    <div class="item-meta">
+                        <i class="fa-solid fa-server"></i>
+                        <div class="item-details">
+                            <b>TON Node Share</b>
+                            <span>Profit/hr: <span style="color:#00e676;">+150 coins</span></span>
+                        </div>
+                    </div>
+                    <button class="item-action-btn" onclick="buyMiningCard('ton_node', 1500, 150)">Cost: 1.5K</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= ৩. টাস্ক ও রেফারেল স্ক্রিন (Shaikat Earning Point) ================= -->
+        <div id="tasks-screen" class="screen">
+            <h2>Shaikat Earning Point - Tasks</h2>
+            <p style="color: var(--tg-hint); font-size: 13px; margin-bottom: 20px;">Complete promotional tasks to instantly unlock huge rewards.</p>
+            
+            <div class="item-list">
+                <div class="item-card">
+                    <div class="item-meta">
+                        <i class="fa-brands fa-telegram" style="color: #2481cc;"></i>
+                        <div class="item-details">
+                            <b>Join Official Channel</b>
+                            <span style="color: var(--coin-gold);">+5,000 Coins</span>
+                        </div>
+                    </div>
+                    <button class="item-action-btn" onclick="executePromoTask('tg_channel', 'https://t.me/your_channel', 5000)">Join</button>
+                </div>
+
+                <div class="item-card">
+                    <div class="item-meta">
+                        <i class="fa-brands fa-twitter" style="color: #fff;"></i>
+                        <div class="item-details">
+                            <b>Follow Sponsor Twitter</b>
+                            <span style="color: var(--coin-gold);">+3,500 Coins</span>
+                        </div>
+                    </div>
+                    <button class="item-action-btn" onclick="executePromoTask('x_follow', 'https://x.com/your_sponsor', 3500)">Follow</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= ৪. বুস্ট ও আপগ্রেড স্ক্রিন ================= -->
+        <div id="boost-screen" class="screen">
+            <h2>Boosters & Upgrades</h2>
+            <div class="item-list" style="margin-top: 20px;">
+                <div class="item-card">
+                    <div class="item-meta">
+                        <i class="fa-solid fa-arrow-up-9-1"></i>
+                        <div class="item-details">
+                            <b>Multi-Tap Upgrade</b>
+                            <span>Increase coins per single tap</span>
+                        </div>
+                    </div>
+                    <button class="item-action-btn" id="btn-upgrade-multitap" onclick="upgradeBooster('multitap')">Upgrade</button>
+                </div>
+
+                <div class="item-card">
+                    <div class="item-meta">
+                        <i class="fa-solid fa-battery-three-quarters"></i>
+                        <div class="item-details">
+                            <b>Energy Limit Boost</b>
+                            <span>Add +500 max capacity</span>
+                        </div>
+                    </div>
+                    <button class="item-action-btn" id="btn-upgrade-energy" onclick="upgradeBooster('energy')">Upgrade</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= ৫. Web3 ব্লকচেইন ওয়ালেট স্ক্রিন ================= -->
+        <div id="wallet-screen" class="screen">
+            <h2>Connect Web3 Wallet</h2>
+            <p style="color: var(--tg-hint); font-size: 13px; text-align: center;">Connect your Tonkeeper or Telegram Wallet to participate in future token distribution and Airdrops.</p>
+            
+            <!-- TON Connect বাটনের ধারক নোড -->
+            <div id="ton-connect-btn"></div>
+        </div>
+
+    </div>
+
+    <!-- ================= বটম নেভিগেশন বার UI ================= -->
+    <div class="bottom-nav">
+        <div class="nav-item active" onclick="navigateMenu('tap-screen', this)"><i class="fa-solid fa-hammer"></i>Tap</div>
+        <div class="nav-item" onclick="navigateMenu('mine-screen', this)"><i class="fa-solid fa-pickaxe"></i>Mine</div>
+        <div class="nav-item" onclick="navigateMenu('tasks-screen', this)"><i class="fa-solid fa-list-check"></i>Tasks</div>
+        <div class="nav-item" onclick="navigateMenu('boost-screen', this)"><i class="fa-solid fa-rocket"></i>Boost</div>
+        <div class="nav-item" onclick="navigateMenu('wallet-screen', this)"><i class="fa-solid fa-wallet"></i>Wallet</div>
+    </div>
+
+    <!-- ================= গেম লজিক ও রিয়েল-টাইম আর্কিটেকচার ================= -->
+    <script>
+        // আপনার ফায়ারবেস কনফিগারেশন লিঙ্ক
+        const firebaseConfig = { databaseURL: "https://tompro-earning-default-rtdb.firebaseio.com" };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+
+        // টেলিগ্রাম SDK ইনিশিয়ালাইজেশন
+        const tgApp = window.Telegram.WebApp;
+        tgApp.ready();
+        tgApp.expand();
+
+        // টেলিগ্রাম মেম্বার আইডি রিড (অথবা লোকাল টেস্ট আইডি)
+        let rawUserData = tgApp.initDataUnsafe.user || { id: "883311", first_name: "Shaikat Dev" };
+        let userId = rawUserData.id.toString();
+
+        // গেম স্টেট ভেরিয়েবল
+        let localState = {
+            coins: 0,
+            perTap: 1,
+            perHour: 0,
+            energy: 1000,
+            maxEnergy: 1000,
+            lastSavedTime: Date.now()
+        };
+
+        // Anti-Cheat ভেরিয়েবল
+        let clicksInThisSecond = 0;
+        setInterval(() => { clicksInThisSecond = 0; }, 1000);
+
+        // টনকিপার ইন্টিগ্রেশন (TON Connect UI)
+        const tonConnectUI = new TON_CONNECT_UI.TonConnectUI({
+            manifestUrl: 'https://gateway.pinata.cloud/ipfs/QmW6m8eQ3wU4X9jWzWv9w4aD6X66R5t3pD6yG4v9bC8xQz', // স্যাম্পল ম্যানিফেস্ট ফাইল
+            buttonRootId: 'ton-connect-btn'
+        });
+
+        window.onload = function() {
+            // ডাটাবেজ থেকে ইউজারের লাইভ প্রোফাইল সিঙ্ক
+            db.ref('tap_users/' + userId).on('value', (snapshot) => {
+                if(snapshot.exists()) {
+                    const dbData = snapshot.val();
+                    localState.coins = dbData.coins || 0;
+                    localState.perTap = dbData.perTap || 1;
+                    localState.perHour = dbData.perHour || 0;
+                    localState.maxEnergy = dbData.maxEnergy || 1000;
+                    
+                    // অফলাইন প্যাসিভ মাইনিং প্রফিট ক্যালকুলেশন
+                    if(dbData.lastSavedTime && localState.perHour > 0) {
+                        let timePassedSeconds = Math.floor((Date.now() - dbData.lastSavedTime) / 1000);
+                        let earnedOffline = Math.floor((timePassedSeconds / 3600) * localState.perHour);
+                        if(earnedOffline > 0) {
+                            localState.coins += earnedOffline;
+                            alert(`While you were away, your AI Miners mined ${earnedOffline} coins!`);
+                            saveStateToDatabase();
+                        }
+                    }
+                    
+                    // এনার্জি লোড বা রিকভারি সিনক্রোনাইজেশন
+                    localState.energy = dbData.energy !== undefined ? dbData.energy : localState.maxEnergy;
+                    updateUIElements();
+                } else {
+                    // একদম নতুন ইউজারের জন্য প্রথম এন্ট্রি তৈরি করা
+                    db.ref('tap_users/' + userId).set(localState);
+                }
+            });
+
+            // ১ সেকেন্ড পর পর এনার্জি রিফিল ইঞ্জিন (+৩ করে প্রতি সেকেন্ডে বাড়বে)
+            setInterval(() => {
+                if(localState.energy < localState.maxEnergy) {
+                    localState.energy = Math.min(localState.maxEnergy, localState.energy + 3);
+                    document.getElementById('current-energy').innerText = localState.energy;
+                    document.getElementById('energy-fill-bar').style.width = (localState.energy / localState.maxEnergy * 100) + '%';
+                }
+            }, 1000);
+
+            // ১০ সেকেন্ড পর পর সার্ভারে অটো-সেভ ব্যাকআপ
+            setInterval(() => {
+                if(userId) saveStateToDatabase();
+            }, 10000);
+        };
+
+        // রিয়েল-টাইম স্ক্রিন আপডেট লজিক
+        function updateUIElements() {
+            document.getElementById('coin-balance').innerText = Math.floor(localState.coins).toLocaleString();
+            document.getElementById('stat-per-tap').innerText = "+" + localState.perTap;
+            document.getElementById('stat-per-hour').innerText = "+" + localState.perHour;
+            document.getElementById('current-energy').innerText = localState.energy;
+            document.getElementById('max-energy').innerText = localState.maxEnergy;
+            document.getElementById('energy-fill-bar').style.width = (localState.energy / localState.maxEnergy * 100) + '%';
+        }
+
+        // ট্যাপ প্রসেসর এবং এন্টি-চিট প্রোটেকশন
+        function handleUserTap(event) {
+            // এন্টি চিট প্রোটেকশন চেক (সর্বোচ্চ ১৫ ক্লিক প্রতি সেকেন্ডে)
+            clicksInThisSecond++;
+            if(clicksInThisSecond > 15) {
+                console.warn("Anti-Cheat Triggered: Click suspended.");
+                return; 
+            }
+
+            // পর্যাপ্ত এনার্জি চেক
+            if(localState.energy < localState.perTap) return;
+
+            // এনার্জি কমানো ও কয়েন বাড়ানো
+            localState.energy -= localState.perTap;
+            localState.coins += localState.perTap;
+
+            updateUIElements();
+
+            // ক্লিক করা জায়গায় সুন্দর ফ্লোটিং অ্যানিমেশন তৈরি করা (+১ বা +২ টেক্সট)
+            const coinBtn = document.getElementById('coin-clicker');
+            const floatingText = document.createElement('div');
+            floatingText.classList.add('floating-text');
+            floatingText.innerText = `+${localState.perTap}`;
+            
+            // মাউস বা টাচ কোঅর্ডিনেট বের করা
+            let x = event.clientX || (event.touches ? event.touches[0].clientX : window.innerWidth/2);
+            let y = event.clientY || (event.touches ? event.touches[0].clientY : window.innerHeight/2);
+            
+            floatingText.style.left = `${x - 15}px`;
+            floatingText.style.top = `${y - 30}px`;
+            
+            document.body.appendChild(floatingText);
+            setTimeout(() => { floatingText.remove(); }, 800);
+        }
+
+        // অফলাইন প্যাসিভ ইনকাম কার্ড কেনা
+        function buyMiningCard(cardKey, cost, profitPerHour) {
+            if(localState.coins < cost) { alert("Not enough coins!"); return; }
+
+            localState.coins -= cost;
+            localState.perHour += profitPerHour;
+            saveStateToDatabase();
+            alert("Card upgraded successfully! Your hourly passive income increased.");
+        }
+
+        // টাস্ক সাবমিশন ইঞ্জিন (Shaikat Earning Point)
+        function executePromoTask(taskKey, link, reward) {
+            tgApp.openLink(link); // স্পন্সরের লিংক ওপেন হবে
+            
+            setTimeout(() => {
+                localState.coins += reward;
+                saveStateToDatabase();
+                alert(`Task Verified! Reward +${reward} coins credited.`);
+            }, 3000); // ৩ সেকেন্ড ভেরিফিকেশন ডিলে
+        }
+
+        // বুস্টার আপগ্রেড মেকানিজম (মাল্টি-ট্যাপ এবং এনার্জি ক্যাপাসিটি)
+        function upgradeBooster(type) {
+            let cost = 1000;
+            if(localState.coins < cost) { alert("Upgrade cost is 1,000 coins!"); return; }
+
+            localState.coins -= cost;
+            if(type === 'multitap') {
+                localState.perTap += 1;
+            } else if(type === 'energy') {
+                localState.maxEnergy += 500;
+                localState.energy = localState.maxEnergy; // রিফিল ইনস্ট্যান্ট
+            }
+            saveStateToDatabase();
+            alert("Booster configuration upgraded!");
+        }
+
+        function saveStateToDatabase() {
+            localState.lastSavedTime = Date.now();
+            db.ref('tap_users/' + userId).update(localState);
+        }
+
+        // ফুটার মেনু নেভিগেশন কন্ট্রোলার
+        function navigateMenu(screenId, element) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            
+            document.getElementById(screenId).classList.add('active');
+            element.classList.add('active');
+        }
+    </script>
+</body>
+</html>

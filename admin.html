@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shaikat Game - Secure Admin Controller</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body { font-family: 'Segoe UI', Arial, sans-serif; background: #0b141c; color: #fff; margin: 0; padding: 20px; }
+        .admin-box { max-width: 600px; margin: 0 auto; background: #17212b; padding: 25px; border-radius: 15px; border: 1px solid #2481cc; }
+        h2 { text-align: center; color: #2481cc; margin-top: 0; }
+        .section { background: rgba(255,255,255,0.02); padding: 15px; border-radius: 10px; margin-bottom: 20px; border: 1px solid rgba(255,255,255,0.05); }
+        h3 { margin-top: 0; font-size: 16px; color: #ffd700; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 5px; }
+        label { display: block; font-size: 13px; color: #708499; margin-bottom: 5px; margin-top: 10px; }
+        input, textarea { width: 100%; padding: 12px; background: #0b141c; border: 1px solid #333; color: #fff; border-radius: 8px; box-sizing: border-box; outline: none; }
+        input:focus, textarea:focus { border-color: #2481cc; }
+        .btn-save { width: 100%; padding: 12px; background: #2481cc; border: none; color: #fff; font-weight: bold; border-radius: 8px; cursor: pointer; margin-top: 15px; }
+        .btn-save:hover { background: #1a6fa8; }
+        .payout-item { background: #0b141c; padding: 10px; border-radius: 8px; margin-bottom: 10px; border-left: 4px solid #ff9800; font-size: 13px; }
+    </style>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+</head>
+<body>
+
+    <!-- লগইন স্ক্রিন (সুরক্ষার জন্য) -->
+    <div id="admin-login-area" class="admin-box" style="max-width: 350px; margin-top: 100px;">
+        <h2>Admin Authentication</h2>
+        <label>Enter Secret Code/Password:</label>
+        <input type="password" id="admin-pass" placeholder="Password">
+        <button class="btn-save" onclick="verifyAdmin()">Login to Dashboard</button>
+    </div>
+
+    <!-- মেইন অ্যাডমিন প্যানেল ড্যাশবোর্ড -->
+    <div id="admin-dashboard" class="admin-box" style="display: none;">
+        <h2><i class="fa-solid fa-sliders"></i> Master Controller Panel</h2>
+        <p style="text-align: center; font-size: 12px; color: #708499;">Shaikat Earning Point & Tap-to-Earn App Settings</p>
+        
+        <!-- ১. গ্লোবাল নোটিশ সেটিংস -->
+        <div class="section">
+            <h3><i class="fa-solid fa-bullhorn"></i> App Notice & Broadcast</h3>
+            <label>Live Alert Notice:</label>
+            <textarea id="inp-notice" rows="2" placeholder="Welcome to Shaikat Game..."></textarea>
+        </div>
+
+        <!-- ২. স্পন্সরশিপ এবং অ্যাড টাস্ক কন্ট্রোল -->
+        <div class="section">
+            <h3><i class="fa-solid fa-tasks"></i> Shaikat Earning Point - Tasks & Ads</h3>
+            <label>Telegram Channel Task Link:</label>
+            <input type="text" id="inp-tg-link">
+            
+            <label>Twitter Sponsor Task Link:</label>
+            <input type="text" id="inp-x-link">
+
+            <label>Ad Network Link 1 (Global Video Ad):</label>
+            <input type="text" id="inp-ad1">
+
+            <label>Ad Network Link 2 (High CPM Visit):</label>
+            <input type="text" id="inp-ad2">
+        </div>
+
+        <button class="btn-save" onclick="saveAdminSettings()"><i class="fa-solid fa-floppy-disk"></i> Update Live Changes</button>
+
+        <!-- ৩. গ্লোবাল উইথড্র রিকোয়েস্ট দেখার জায়গা -->
+        <div class="section" style="margin-top: 25px;">
+            <h3><i class="fa-solid fa-money-bill-wave"></i> Pending Global Payout Requests</h3>
+            <div id="payouts-container">
+                <p style="color: #708499; font-size: 13px; text-align: center;">No pending withdraw requests found.</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ফায়ারবেস কানেকশন (আপনার আগের প্রজেক্টের সাথে অটো-সিঙ্ক হবে)
+        const firebaseConfig = { databaseURL: "https://tompro-earning-default-rtdb.firebaseio.com" };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+
+        // অ্যাডমিন পাসওয়ার্ড ভেরিফিকেশন
+        function verifyAdmin() {
+            const pass = document.getElementById('admin-pass').value;
+            if(pass === "123456") { // আপনি এখানে আপনার নিজের যেকোনো পাসওয়ার্ড দিতে পারেন
+                document.getElementById('admin-login-area').style.display = "none";
+                document.getElementById('admin-dashboard').style.display = "block";
+                loadCurrentSystemSettings();
+            } else {
+                alert("Wrong Secret Code! Access Denied.");
+            }
+        }
+
+        // ডাটাবেজ থেকে বর্তমান ডাটাগুলো এনে বক্সে বসানো
+        function loadCurrentSystemSettings() {
+            db.ref('tap_users').once('value', (snapshot) => {
+                // ইউজারদের ডাটা লোড করার লজিক (ভবিষ্যতের আপডেটের জন্য)
+            });
+
+            // ট্যাপ গেম নোটিশ এবং অ্যাড সেটিং
+            db.ref('bot_system_config').once('value', (snapshot) => {
+                if(snapshot.exists()) {
+                    const data = snapshot.val();
+                    document.getElementById('inp-notice').value = data.notice || '';
+                    document.getElementById('inp-ad1').value = data.ad_network_1 || '';
+                    document.getElementById('inp-ad2').value = data.ad_network_2 || '';
+                }
+            });
+
+            // ট্যাপ গেমের টাস্ক সেটিংস রিড করা
+            db.ref('tap_users').once('value', () => {
+                // Shaikat Earning Point টাস্কের লিংক ব্যাকআপ ট্র্যাকিং
+                document.getElementById('inp-tg-link').value = "https://t.me/your_channel";
+                document.getElementById('inp-x-link').value = "https://x.com/your_sponsor";
+            });
+
+            // উইথড্র রিকোয়েস্ট লিস্ট লোড করা
+            db.ref('bot_payout_requests').on('value', (snapshot) => {
+                const container = document.getElementById('payouts-container');
+                container.innerHTML = "";
+                if(snapshot.exists()) {
+                    snapshot.forEach((child) => {
+                        const req = child.val();
+                        container.innerHTML += `
+                            <div class="payout-item">
+                                <strong>User ID:</strong> ${req.userId} (${req.userMeta})<br>
+                                <strong>Method:</strong> ${req.method}<br>
+                                <strong>Amount:</strong> <span style="color:#00e676;">$${req.amount} USD</span><br>
+                                <strong>Address:</strong> ${req.address}<br>
+                                <button style="background:#ff4a71; color:#fff; border:none; padding:4px 8px; border-radius:4px; margin-top:5px; cursor:pointer;" onclick="deleteRequest('${child.key}')">Mark as Paid / Delete</button>
+                            </div>
+                        `;
+                    });
+                } else {
+                    container.innerHTML = `<p style="color: #708499; font-size: 13px; text-align: center;">No pending withdraw requests found.</p>`;
+                }
+            });
+        }
+
+        // নতুন সেটিংস সেভ করা
+        function saveAdminSettings() {
+            const notice = document.getElementById('inp-notice').value;
+            const ad1 = document.getElementById('inp-ad1').value;
+            const ad2 = document.getElementById('inp-ad2').value;
+
+            db.ref('bot_system_config').update({
+                notice: notice,
+                ad_network_1: ad1,
+                ad_network_2: ad2
+            }).then(() => {
+                alert("Live updates saved! Changes will instantly reflect inside users' Telegram Bot.");
+            });
+        }
+
+        // পেমেন্ট রিকোয়েস্ট ডিলিট/ক্লিয়ার করা
+        function deleteRequest(key) {
+            if(confirm("Are you sure you paid this user and want to remove this request?")) {
+                db.ref('bot_payout_requests/' + key).remove();
+            }
+        }
+    </script>
+</body>
+</html>
